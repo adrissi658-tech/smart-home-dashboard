@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Home Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <h1>Smart Home</h1>
+    <p>Home Automation Dashboard</p>
+</header>
+
+<main>
+
+    <section class="mode">
+        <h2>Home Mode</h2>
+        <p id="homeMode">HOME</p>
+        <button onclick="setMode('HOME')">HOME</button>
+        <button onclick="setMode('AWAY')">AWAY</button>
+    </section>
+
+    <section class="devices">
+
+        <div class="card">
+            <h2>💡 Lamp</h2>
+            <p>Status: <span id="lampState">OFF</span></p>
+            <button onclick="controlDevice('lamp','ON')">Turn ON</button>
+            <button onclick="controlDevice('lamp','OFF')">Turn OFF</button>
+        </div>
+
+        <div class="card">
+            <h2>🔥 Heating</h2>
+            <p>Status: <span id="heatingState">OFF</span></p>
+            <button onclick="controlDevice('heating','ON')">Turn ON</button>
+            <button onclick="controlDevice('heating','OFF')">Turn OFF</button>
+        </div>
+
+        <div class="card">
+            <h2>🌡️ Temperature</h2>
+            <p id="temperatureValue">22 °C</p>
+        </div>
+
+        <div class="card">
+            <h2>🚶 Motion Sensor</h2>
+            <p>Status: <span id="motionState">NO MOTION</span></p>
+            <button onclick="controlDevice('motion','DETECTED')">Detect Motion</button>
+            <button onclick="controlDevice('motion','CLEAR')">Clear Motion</button>
+        </div>
+
+        <div class="card">
+            <h2>🚪 Main Door</h2>
+            <p>Status: <span id="doorState">CLOSED</span></p>
+            <button onclick="controlDevice('door','OPEN')">Open Door</button>
+            <button onclick="controlDevice('door','CLOSED')">Close Door</button>
+        </div>
+
+    </section>
+
+    <section class="events">
+        <h2>Event Journal</h2>
+        <ul id="eventsList">
+            <li>No events yet</li>
+        </ul>
+    </section>
+
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
