@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Local database
+database/*.db
+database/*.sqlite3
+
+# Mosquitto runtime data
+mosquitto/data/
+
+# Backup files
+backend/app_backup.py
+
+# Secrets
+.env
