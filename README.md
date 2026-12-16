@@ -217,7 +217,6 @@ Les scénarios suivants ont été testés :
 
 ## 12. Développeuses
 
-## 12. Développeuses
 
 - Soukayna Adrissi — [@adrissi658-tech](https://github.com/adrissi658-tech)
 - Fatima Ez-zahra Bimouhen — [@fatimaezahra-bimouhen](https://github.com/fatimaezahra-bimouhen)
