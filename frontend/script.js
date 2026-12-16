@@ -27,7 +27,17 @@ const DEVICES = {
         icon: "flame",
         on: "ON",
         off: "OFF",
-        keys: ["heating", "heater"]
+        keys: ["heating", "heater"],
+    },
+
+    cooling: {
+        apiName: "cooling",
+        label: "Climatisation",
+        room: "Salon",
+        icon: "temp",
+        on: "ON",
+        off: "OFF",
+        keys: ["cooling", "air conditioning"]
     },
 
     temp: {
@@ -65,6 +75,9 @@ const DEVICES = {
 const state = {
     values: {},
     mode: null,
+    climate: null,
+    climateMode: "AUTO",
+    securityAlertActive: false,
     events: [],
     busy: new Set(),
     loaded: false
@@ -97,33 +110,27 @@ async function api(path, options = {}) {
 
 function unwrap(v) {
     if (v && typeof v === "object") {
-        return v.state ?? v.value ?? v.status ?? v.temperature ?? null;
+        if ("state" in v) return v.state;
+        if ("value" in v) return v.value;
+        if ("status" in v) return v.status;
+        if ("temperature" in v) return v.temperature;
     }
-
     return v;
 }
-
 
 function findValue(data, keys) {
     if (Array.isArray(data)) {
         const item = data.find((d) =>
-            keys.includes(
-                String(d.name ?? d.device ?? d.id ?? "").toLowerCase()
-            )
+            keys.includes(String(d.name ?? d.device ?? d.id ?? "").toLowerCase())
         );
-
         return item ? unwrap(item) : null;
     }
 
     for (const [k, v] of Object.entries(data || {})) {
-        if (keys.includes(k.toLowerCase())) {
-            return unwrap(v);
-        }
+        if (keys.includes(k.toLowerCase())) return unwrap(v);
     }
-
     return null;
 }
-
 
 function parseDevices(data) {
     const out = {};
@@ -141,34 +148,35 @@ function parseDevices(data) {
 
 
 function parseEvents(data) {
-    const list = Array.isArray(data) ? data : data?.events ?? [];
+    const list = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.events)
+            ? data.events
+            : [];
 
     return list.map((e) => {
         if (typeof e === "string") {
             return { text: e, time: "" };
         }
 
-        const text =
-            e.message ??
-            e.event ??
-            e.description ??
-            [e.device, e.state ?? e.action].filter(Boolean).join(" → ");
+        const eventText = e.message || e.event || e.description ||
+            [e.device, e.state || e.action].filter(Boolean).join(" ? ");
 
         return {
-            text: text || JSON.stringify(e),
-            time: e.time ?? e.timestamp ?? e.date ?? ""
+            text: eventText || JSON.stringify(e),
+            time: e.time || e.timestamp || e.date || ""
         };
     });
 }
 
-
 /* ---------- 5. RÉCUPÉRATION DES DONNÉES ---------- */
 
 async function refreshAll() {
-    const [dev, mode, ev] = await Promise.allSettled([
+    const [dev, mode, ev, climate] = await Promise.allSettled([
         api("/api/devices"),
         api("/api/mode"),
-        api("/api/events")
+        api("/api/events"),
+        api("/api/climate")
     ]);
 
     if (dev.status === "fulfilled") {
@@ -178,21 +186,26 @@ async function refreshAll() {
 
     if (mode.status === "fulfilled") {
         state.mode = String(
-            unwrap(mode.value?.mode ?? mode.value) ?? ""
+            mode.value?.mode ?? mode.value?.state ?? ""
         ).toUpperCase();
+        state.securityAlertActive = mode.value?.security_alert_active === true;
     }
 
     if (ev.status === "fulfilled") {
         state.events = parseEvents(ev.value);
     }
 
-    const failed = [dev, mode, ev].some(
+    if (climate.status === "fulfilled") {
+        state.climate = climate.value;
+        state.climateMode = String(climate.value?.mode ?? "AUTO").toUpperCase();
+    }
+    const failed = [dev, mode, ev, climate].some(
         (r) => r.status === "rejected"
     );
 
     setConnection(
         !failed,
-        failed ? (dev.reason || mode.reason || ev.reason).message : ""
+        failed ? (dev.reason || mode.reason || ev.reason || climate.reason).message : ""
     );
 
     render();
@@ -232,6 +245,23 @@ async function sendCommand(id, command) {
     await refreshAll();
 }
 
+
+async function setClimateMode(mode) {
+    if (state.busy.has("climateMode") || state.climateMode === mode) return;
+    state.busy.add("climateMode");
+    render();
+    try {
+        await api("/api/climate/mode", {
+            method: "POST",
+            body: JSON.stringify({ mode: mode })
+        });
+        showToast(`Mode climatique ${mode} activé`);
+    } catch (err) {
+        showToast("Changement du mode climatique impossible : " + err.message, true);
+    }
+    state.busy.delete("climateMode");
+    await refreshAll();
+}
 
 async function setMode(mode) {
     if (state.busy.has("mode") || state.mode === mode) {
@@ -299,6 +329,11 @@ function statusOf(id) {
                 ? ["Chauffe", "orange"]
                 : ["Arrêté", "gray"];
 
+        case "cooling":
+            return isOn(id)
+                ? ["Climatisation active", "blue"]
+                : ["Arrêtée", "gray"];
+
         case "motion":
             return isOn(id)
                 ? ["Détecté", "red"]
@@ -313,17 +348,28 @@ function statusOf(id) {
             return [`${v.toFixed(1)} °C`, "green"];
     }
 }
-
-
 function render() {
     renderTable();
     renderToggles();
     renderSummary();
     renderEvents();
 
+    // Calcul du nombre d'appareils actifs
+    const active = ["lamp", "heating", "cooling", "motion", "door"].filter(isOn);
+
+    $("activeCount").textContent =
+        `${active} actif${active > 1 ? "s" : ""}`;
+
     document.querySelectorAll(".mode-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.mode === state.mode);
         b.disabled = state.busy.has("mode");
+    });
+    document.querySelectorAll(".climate-mode-btn").forEach((b) => {
+        b.classList.toggle(
+            "active",
+            b.dataset.climateMode === state.climateMode
+        );
+        b.disabled = state.busy.has("climateMode") || !state.loaded;
     });
 }
 
@@ -336,7 +382,11 @@ function renderTable() {
     $("devicesBody").innerHTML = Object.entries(DEVICES).map(([id, cfg]) => {
         const [label, color] = statusOf(id);
 
-        const control = cfg.apiName
+        // Les actionneurs et les capteurs simulés sont contrôlables.
+        // Seule la température reste en lecture seule.
+        const hasControl = ["lamp", "heating", "cooling", "motion", "door"].includes(id);
+
+        const control = hasControl
             ? `<button type="button" class="switch" data-device="${id}" aria-label="${cfg.label}"></button>`
             : `<span class="no-control">Lecture seule</span>`;
 
@@ -367,11 +417,6 @@ function renderTable() {
             </tr>
         `;
     }).join("");
-
-    const active = ["lamp", "heating", "motion", "door"].filter(isOn).length;
-
-    $("activeCount").textContent =
-        `${active} actif${active > 1 ? "s" : ""}`;
 }
 
 
@@ -429,6 +474,17 @@ function renderSummary() {
         ? "Actif"
         : "Arrêté";
 
+    $("coolingState").textContent = isOn("cooling")
+        ? "Actif"
+        : "Arrêtée";
+
+    const outdoor = state.climate?.outdoor_temperature;
+    $("outdoorTemp").textContent = typeof outdoor === "number"
+        ? `${outdoor.toFixed(1)} °C`
+        : "-- °C";
+
+    $("climateModeLabel").textContent = state.climateMode || "AUTO";
+
     $("lampState").textContent = isOn("lamp")
         ? "Allumée"
         : "Éteinte";
@@ -441,7 +497,7 @@ function renderSummary() {
         ? "Détecté"
         : "Aucun";
 
-    const alert = isOn("door") || isOn("motion");
+    const alert = state.securityAlertActive === true;
 
     const sec = $("securityState");
 
@@ -545,6 +601,13 @@ document.addEventListener("click", (e) => {
         return;
     }
 
+    const climateMode = e.target.closest("[data-climate-mode]");
+
+    if (climateMode) {
+        setClimateMode(climateMode.dataset.climateMode);
+        return;
+    }
+
     const mode = e.target.closest("[data-mode]");
 
     if (mode) {
@@ -565,3 +628,55 @@ render();
 refreshAll();
 
 setInterval(refreshAll, REFRESH_MS);
+
+// ---------- 11. NAVIGATION ENTRE LES SECTIONS ----------
+
+function navigateToPage(page) {
+    const validPages = ["dashboard", "devices", "security", "journal"];
+
+    if (!validPages.includes(page)) return;
+
+    document.querySelectorAll("[data-page]").forEach((section) => {
+        section.hidden = section.dataset.page !== page;
+    });
+
+    const grid = document.querySelector(".grid");
+    grid.className = "grid page-" + page;
+
+    const side = document.querySelector(".side");
+    side.hidden = !side.querySelector(
+        '[data-page="' + page + '"]'
+    );
+
+    document.querySelectorAll(".nav a").forEach((link) => {
+        const active = link.dataset.pageLink === page;
+
+        link.classList.toggle("active", active);
+
+        if (active) {
+            link.setAttribute("aria-current", "page");
+        } else {
+            link.removeAttribute("aria-current");
+        }
+    });
+}
+
+document.querySelectorAll(".nav a").forEach((link) => {
+    link.dataset.pageLink = {
+        "#top": "dashboard",
+        "#devices": "devices",
+        "#security": "security",
+        "#events": "journal"
+    }[link.getAttribute("href")];
+});
+
+document.querySelector(".nav").addEventListener("click", (e) => {
+    const link = e.target.closest("a[data-page-link]");
+
+    if (!link) return;
+
+    e.preventDefault();
+    navigateToPage(link.dataset.pageLink);
+});
+
+navigateToPage("dashboard");

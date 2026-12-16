@@ -126,14 +126,14 @@
             <div class="grid">
 
                 <!-- HERO -->
-                <section class="hero">
+                <section class="hero" data-page="dashboard">
                     <div class="hero-text">
                         <p class="hello" id="greeting">Bonsoir,</p>
                         <h1>Ma maison</h1>
                         <p class="sub">Voici l'état de votre maison en direct.</p>
                     </div>
                     <div class="hero-bottom">
-                        <h2>Salon</h2>
+
                         <div class="badges">
                             <span class="badge"><svg class="ico">
                                     <use href="#i-temp" />
@@ -149,7 +149,7 @@
                 </section>
 
                 <!-- TABLEAU DES APPAREILS -->
-                <section class="card devices" id="devices">
+                <section class="card devices" id="devices" data-page="devices">
                     <div class="card-head">
                         <h3>Appareils <span class="accent" id="activeCount">0 actif</span></h3>
                         <span class="muted" id="lastUpdate">--:--:--</span>
@@ -175,9 +175,17 @@
                 <!-- COLONNE DE DROITE -->
                 <aside class="side">
 
-                    <section class="card climate">
+                    <section class="card climate" data-page="dashboard">
                         <h3>Climat intérieur</h3>
                         <p class="muted">Conditions actuelles</p>
+                        <div class="climate-info">
+                            <span>Extérieur : <b id="outdoorTemp">-- °C</b></span>
+                            <span>Mode : <b id="climateModeLabel">AUTO</b></span>
+                        </div>
+                        <div class="climate-modes">
+                            <button type="button" class="climate-mode-btn active" data-climate-mode="AUTO">AUTO</button>
+                            <button type="button" class="climate-mode-btn" data-climate-mode="MANUAL">MANUAL</button>
+                        </div>
                         <div class="gauge">
                             <svg viewBox="0 0 120 100">
                                 <path class="g-track" pathLength="100" d="M 28.9 87.1 A 44 44 0 1 1 91.1 87.1" />
@@ -195,9 +203,16 @@
                             </div>
                             <button type="button" class="switch" data-device="heating" aria-label="Chauffage"></button>
                         </div>
+                        <div class="mini-row">
+                            <div class="mini">
+                                <svg class="ico"><use href="#i-temp" /></svg>
+                                <div><b id="coolingState">--</b><small>Climatisation</small></div>
+                            </div>
+                            <button type="button" class="switch" data-device="cooling" aria-label="Climatisation"></button>
+                        </div>
                     </section>
 
-                    <section class="card" id="security">
+                    <section class="card" id="security" data-page="security">
                         <h3>Sécurité</h3>
                         <p class="ok" id="securityState">--</p>
                         <div class="sec-grid">
@@ -210,7 +225,7 @@
                         </div>
                     </section>
 
-                    <section class="card">
+                    <section class="card" data-page="dashboard">
                         <div class="card-head">
                             <h3>Lumières</h3>
                             <button type="button" class="switch" data-device="lamp" aria-label="Lampe"></button>
@@ -222,7 +237,7 @@
                         </div>
                     </section>
 
-                    <section class="card events" id="events">
+                    <section class="card events" id="events" data-page="journal">
                         <div class="card-head">
                             <h3>Journal des événements</h3><span class="muted" id="eventCount"></span>
                         </div>

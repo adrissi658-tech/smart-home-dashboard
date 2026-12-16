@@ -14,3 +14,14 @@ backend/app_backup.py
 
 # Secrets
 .env
+# Mosquitto credentials
+mosquitto/config/passwordfile
+
+# Backup files
+*_backup*.py
+*_backup*.js
+*_backup*.css
+*_backup*.html
+*_before_restore.*
+# Navigation backups
+*_before_navigation.*

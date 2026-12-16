@@ -1,9 +1,16 @@
 
 import json
 import sqlite3
+import time
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+
+from backend.climate import (
+    get_outdoor_temperature,
+    calculate_climate_action,
+    weather
+)
 
 from backend.mqtt_client import (
     connect_mqtt,
@@ -36,6 +43,9 @@ devices = {
     "heating": {
         "name": "Living Room Heating",
         "state": "OFF"
+    },    "cooling": {
+        "name": "Living Room Cooling",
+        "state": "OFF"
     },
     "temperature": {
         "name": "Temperature Sensor",
@@ -54,6 +64,9 @@ devices = {
 home_mode = "HOME"
 events = []
 security_alert_active = False
+climate_mode = "AUTO"
+last_temperature_update = time.time()
+temperature_fraction = 0.0
 
 
 # -----------------------------
@@ -65,6 +78,7 @@ def load_persistent_data():
     global home_mode
     global events
     global security_alert_active
+    global climate_mode
 
     connection = sqlite3.connect(DATABASE_PATH)
     cursor = connection.cursor()
@@ -85,6 +99,8 @@ def load_persistent_data():
 
             elif device_id == "home_mode":
                 home_mode = state_data.get("mode", "HOME")
+            elif device_id == "climate_mode":
+                climate_mode = state_data.get("mode", "AUTO")
 
         except (json.JSONDecodeError, TypeError):
             print("Invalid saved state:", device_id)
@@ -97,7 +113,6 @@ def load_persistent_data():
 
     connection.close()
 
-    # Save initial states if they do not exist yet
     for device_id, device_data in devices.items():
 
         if not any(item[0] == device_id for item in saved_states):
@@ -106,7 +121,6 @@ def load_persistent_data():
     if not any(item[0] == "home_mode" for item in saved_states):
         save_state("home_mode", {"mode": home_mode})
 
-    # Avoid repeating an alert after a restart
     if home_mode == "AWAY" and devices["door"]["state"] == "OPEN":
         security_alert_active = True
 
@@ -155,33 +169,112 @@ def handle_mqtt_message(topic, payload):
 
 
 # -----------------------------
-# SECURITY AUTOMATION
+# AUTOMATIONS
 # -----------------------------
 
 def apply_automations():
 
     global security_alert_active
+    global climate_mode
 
+    # HOME: Motion detected -> Turn ON the lamp
+    if (
+        home_mode == "HOME"
+        and devices["motion"]["state"] == "MOTION DETECTED"
+    ):
+        if devices["lamp"]["state"] != "ON":
+            publish_message("home/lamp/command", "ON")
+            devices["lamp"]["state"] = "ON"
+            persist_device_state("lamp")
+            save_command("lamp", "ON")
+            add_event("Automation: Motion detected, lamp turned ON")
+
+    # HOME: No motion -> Turn OFF the lamp
+    elif (
+        home_mode == "HOME"
+        and devices["motion"]["state"] == "NO MOTION"
+    ):
+        if devices["lamp"]["state"] != "OFF":
+            publish_message("home/lamp/command", "OFF")
+            devices["lamp"]["state"] = "OFF"
+            persist_device_state("lamp")
+            save_command("lamp", "OFF")
+            add_event("Automation: No motion, lamp turned OFF")
+
+    # AWAY: Door opened -> Security alert
     if home_mode == "AWAY" and devices["door"]["state"] == "OPEN":
-
         if not security_alert_active:
-
-            add_event(
-                "SECURITY ALERT: Door opened while AWAY"
-            )
-
+            add_event("SECURITY ALERT: Door opened while AWAY")
             security_alert_active = True
-
     else:
         security_alert_active = False
+climate_mode = "AUTO"
+last_temperature_update = time.time()
+temperature_fraction = 0.0
 
 
 # -----------------------------
 # GET ALL DEVICES
 # -----------------------------
 
+def update_simulated_temperature():
+
+    global last_temperature_update, temperature_fraction
+
+    current_time = time.time()
+    elapsed = min(current_time - last_temperature_update, 30)
+    last_temperature_update = current_time
+
+    temperature = devices["temperature"]["value"]
+
+    if devices["heating"]["state"] == "ON":
+        temperature_fraction += (0.5 / 60) * elapsed
+
+    elif devices["cooling"]["state"] == "ON":
+        temperature_fraction -= (0.5 / 60) * elapsed
+
+    temperature += temperature_fraction
+    temperature = max(16.0, min(30.0, temperature))
+
+    rounded_temperature = round(temperature, 1)
+    temperature_fraction = temperature - rounded_temperature
+
+    if rounded_temperature != devices["temperature"]["value"]:
+        devices["temperature"]["value"] = rounded_temperature
+        persist_device_state("temperature")
+
+def apply_climate_automation():
+
+    if climate_mode != "AUTO":
+        return
+
+    update_simulated_temperature()
+    indoor_temperature = devices["temperature"]["value"]
+    outdoor_temperature = get_outdoor_temperature()
+    action = calculate_climate_action(indoor_temperature, outdoor_temperature)
+
+    heating_state = "ON" if action == "HEATING" else "OFF"
+    cooling_state = "ON" if action == "COOLING" else "OFF"
+
+    for device_id, new_state in [
+        ("heating", heating_state),
+        ("cooling", cooling_state)
+    ]:
+        if devices[device_id]["state"] != new_state:
+            devices[device_id]["state"] = new_state
+            persist_device_state(device_id)
+            save_command(device_id, new_state)
+            add_event(
+                f"Climate automation: {device_id} changed to {new_state}"
+            )
+
 @app.route("/api/devices", methods=["GET"])
 def get_devices():
+
+    if climate_mode == "AUTO":
+        apply_climate_automation()
+    else:
+        update_simulated_temperature()
 
     return jsonify(devices)
 
@@ -221,6 +314,11 @@ def control_device(device):
         if command not in ["ON", "OFF"]:
             return jsonify({"error": "Invalid command"}), 400
 
+        if command == "ON" and climate_mode == "AUTO":
+            return jsonify({"error": "Switch climate mode to MANUAL first"}), 400
+
+        if command == "ON" and devices["cooling"]["state"] == "ON":
+            return jsonify({"error": "Turn cooling OFF before heating"}), 400
         devices["heating"]["state"] = command
 
         persist_device_state("heating")
@@ -228,6 +326,23 @@ def control_device(device):
         save_command("heating", command)
 
         add_event(f"Heating changed to {command}")
+
+    # COOLING
+    elif device == "cooling":
+
+        if command not in ["ON", "OFF"]:
+            return jsonify({"error": "Invalid command"}), 400
+
+        if command == "ON" and climate_mode == "AUTO":
+            return jsonify({"error": "Switch climate mode to MANUAL first"}), 400
+
+        if command == "ON" and devices["heating"]["state"] == "ON":
+            return jsonify({"error": "Turn heating OFF before cooling"}), 400
+
+        devices["cooling"]["state"] = command
+        persist_device_state("cooling")
+        save_command("cooling", command)
+        add_event(f"Cooling changed to {command}")
 
     # MOTION SENSOR
     elif device == "motion":
@@ -253,6 +368,9 @@ def control_device(device):
 
         add_event("Motion sensor: " + devices["motion"]["state"])
 
+        # Apply motion automation
+        apply_automations()
+
     # DOOR
     elif device == "door":
 
@@ -269,6 +387,13 @@ def control_device(device):
 
         apply_automations()
 
+    # TEMPERATURE SENSOR
+    elif device == "temperature":
+
+        return jsonify({
+            "error": "Temperature sensor is read-only"
+        }), 400
+
     return jsonify({
         "device": device,
         "state": devices[device].get("state"),
@@ -284,8 +409,9 @@ def control_device(device):
 def get_mode():
 
     return jsonify({
-        "mode": home_mode
-    })
+        "mode": home_mode,
+        "security_alert_active": security_alert_active
+})
 
 
 # -----------------------------
@@ -311,7 +437,7 @@ def change_mode():
 
     add_event("Home mode changed to " + mode)
 
-    # AWAY AUTOMATION: TURN OFF LAMP
+    # AWAY: Turn OFF the lamp
     if mode == "AWAY":
 
         publish_message("home/lamp/command", "OFF")
@@ -348,6 +474,48 @@ def get_events():
 # START APPLICATION
 # -----------------------------
 
+
+# -----------------------------
+# SMART CLIMATE API
+# -----------------------------
+
+@app.route("/api/climate", methods=["GET"])
+def get_climate():
+
+    outdoor_temperature = get_outdoor_temperature()
+
+    return jsonify({
+        "mode": climate_mode,
+        "indoor_temperature": devices["temperature"]["value"],
+        "outdoor_temperature": outdoor_temperature,
+        "weather_status": weather["description"],
+        "heating": devices["heating"]["state"],
+        "cooling": devices["cooling"]["state"]
+    })
+
+
+@app.route("/api/climate/mode", methods=["POST"])
+def change_climate_mode():
+
+    global climate_mode
+
+    data = request.get_json(silent=True) or {}
+    mode = data.get("mode")
+
+    if mode not in ["AUTO", "MANUAL"]:
+        return jsonify({"error": "Invalid climate mode"}), 400
+
+    climate_mode = mode
+
+    save_state("climate_mode", {"mode": climate_mode})
+    save_command("climate_mode", mode)
+    add_event("Climate mode changed to " + mode)
+
+    if mode == "AUTO":
+        apply_climate_automation()
+
+    return jsonify({"mode": climate_mode})
+
 if __name__ == "__main__":
 
     init_db()
@@ -359,8 +527,8 @@ if __name__ == "__main__":
     connect_mqtt()
 
     app.run(
-        host="127.0.0.1",
+        host="0.0.0.0",
         port=5000,
-        debug=True,
+        debug=False,
         use_reloader=False
     )

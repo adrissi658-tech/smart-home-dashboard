@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Novara | Journal</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+
+<body>
+  <div class="app">
+
+    <aside class="sidebar">
+      <div class="logo"><span>⌂</span> Novara</div>
+      <div class="sidebar-label">MENU PRINCIPAL</div>
+      <nav>
+        <a class="nav" href="index.html">⌂ Dashboard</a>
+        <a class="nav" href="appareils.html">▦ Appareils</a>
+        <a class="nav" href="securite.html">♧ Sécurité</a>
+        <a class="nav active" href="journal.html">◷ Journal</a>
+      </nav>
+      <div class="sidebar-bottom">
+        SMART HOME SYSTEM<br>
+        Connected living experience
+      </div>
+    </aside>
+
+    <main class="main">
+
+      <header class="topbar">
+        <div>
+          <h1 class="page-title">Journal des événements</h1>
+          <p class="page-subtitle">Consultez l'historique des activités de votre maison.</p>
+        </div>
+        <div class="profile">
+          <div class="profile-icon">⌂</div>
+          Smart Home
+        </div>
+      </header>
+
+      <div class="welcome">
+        <div class="welcome-content">
+          <span class="welcome-tag">ACTIVITY HISTORY</span>
+          <h1>Chaque événement compte.</h1>
+          <p>Retrouvez les changements d'état des appareils, les détections et les événements de sécurité.</p>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Total des événements</span>
+            <span class="stat-icon">◷</span>
+          </div>
+          <div class="stat-value" id="eventCount">0</div>
+          <div class="stat-note">Événements enregistrés</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Connexion</span>
+            <span class="stat-icon">⌁</span>
+          </div>
+          <div class="stat-value" id="connTitle">...</div>
+          <div class="stat-note">État du backend</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Dernière activité</span>
+            <span class="stat-icon">◷</span>
+          </div>
+          <div class="stat-value" style="font-size:17px" id="lastUpdate">--</div>
+          <div class="stat-note">Dernière actualisation</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Historique</span>
+            <span class="stat-icon">▤</span>
+          </div>
+          <div class="stat-value">Live</div>
+          <div class="stat-note">Actualisation automatique</div>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Historique des activités</h2>
+            <p class="card-description">Les événements récents de votre Smart Home</p>
+          </div>
+          <div class="connection">
+            <span class="connection-dot" id="connDot"></span>
+            <span id="connSub">Vérification...</span>
+          </div>
+        </div>
+
+        <div id="errorBanner" class="error-banner"></div>
+
+        <div class="event-list" id="eventList">
+          <p style="color:#81939c;font-size:12px;padding:15px 0">
+            Chargement des événements...
+          </p>
+        </div>
+      </section>
+
+      <section class="card" style="margin-top:22px">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">À propos du journal</h2>
+            <p class="card-description">Suivi des activités du système</p>
+          </div>
+        </div>
+        <p style="font-size:12px;line-height:1.9;color:#81939c">
+          Le journal conserve les événements de votre maison intelligente.
+          Il permet de suivre les changements d'état des appareils,
+          les détections de mouvement et les alertes de sécurité.
+        </p>
+      </section>
+
+      <div class="footer">Novara Smart Home · Intelligent Living</div>
+
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</body>
+
+</html>

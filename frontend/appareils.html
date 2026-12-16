@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Novara | Appareils</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+
+<body>
+  <div class="app">
+
+    <aside class="sidebar">
+      <div class="logo"><span>⌂</span> Novara</div>
+      <div class="sidebar-label">MENU PRINCIPAL</div>
+      <nav>
+        <a class="nav" href="index.html">⌂ Dashboard</a>
+        <a class="nav active" href="appareils.html">▦ Appareils</a>
+        <a class="nav" href="securite.html">♧ Sécurité</a>
+        <a class="nav" href="journal.html">◷ Journal</a>
+      </nav>
+      <div class="sidebar-bottom">
+        SMART HOME SYSTEM<br>
+        Connected living experience
+      </div>
+    </aside>
+
+    <main class="main">
+
+      <header class="topbar">
+        <div>
+          <h1 class="page-title">Appareils</h1>
+          <p class="page-subtitle">Gérez et surveillez vos appareils connectés.</p>
+        </div>
+        <div class="profile">
+          <div class="profile-icon">⌂</div>
+          Smart Home
+        </div>
+      </header>
+
+      <div class="welcome">
+        <div class="welcome-content">
+          <span class="welcome-tag">DEVICE MANAGEMENT</span>
+          <h1>Vos appareils, votre contrôle.</h1>
+          <p>Surveillez l'état de vos équipements et contrôlez votre maison intelligente depuis un seul endroit.</p>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Appareils suivis</span>
+            <span class="stat-icon">▦</span>
+          </div>
+          <div class="stat-value" id="activeCount">5</div>
+          <div class="stat-note">Équipements configurés</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Éclairage</span>
+            <span class="stat-icon">☀</span>
+          </div>
+          <div class="stat-value" id="lampState">OFF</div>
+          <div class="stat-note">Living Room Lamp</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Chauffage</span>
+            <span class="stat-icon">♨</span>
+          </div>
+          <div class="stat-value" id="heatingState">OFF</div>
+          <div class="stat-note">Living Room Heating</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Température</span>
+            <span class="stat-icon">♧</span>
+          </div>
+          <div class="stat-value" id="gaugeTemp">22 °C</div>
+          <div class="stat-note">Température intérieure</div>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Liste des appareils</h2>
+            <p class="card-description">État actuel de vos équipements connectés</p>
+          </div>
+          <div class="connection">
+            <span class="connection-dot" id="connDot"></span>
+            <span id="connTitle">Connexion...</span>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>APPAREIL</th>
+                <th>CATÉGORIE</th>
+                <th>ÉTAT</th>
+                <th>CONTRÔLE</th>
+              </tr>
+            </thead>
+            <tbody id="devicesBody">
+              <tr>
+                <td colspan="4">Chargement des appareils...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="content-grid" style="margin-top:22px">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Smart Home Devices</h2>
+              <p class="card-description">Équipements de votre maison intelligente</p>
+            </div>
+          </div>
+          <img src="images/devices.jpg" alt="Smart home devices"
+            style="width:100%;height:220px;object-fit:cover;border-radius:14px">
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Informations système</h2>
+              <p class="card-description">État de la plateforme</p>
+            </div>
+          </div>
+          <div class="status-row">
+            <span>Backend Flask</span>
+            <span class="status-pill" id="connSub">Vérification</span>
+          </div>
+          <div class="status-row">
+            <span>MQTT Broker</span>
+            <span class="status-pill">Configuré</span>
+          </div>
+          <div class="status-row">
+            <span>Actualisation</span>
+            <span>4 secondes</span>
+          </div>
+          <div class="status-row">
+            <span>Dernière mise à jour</span>
+            <span id="lastUpdate">--</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="error-banner" id="errorBanner"></div>
+      <div class="footer">Novara Smart Home · Intelligent Living</div>
+
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</body>
+
+</html>

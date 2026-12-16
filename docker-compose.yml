@@ -19,5 +19,33 @@
     depends_on:
       - mosquitto
 
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: smart-home-backend
+    env_file:
+      - .env
+    environment:
+      MQTT_BROKER: mosquitto
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./database:/app/database
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+  frontend:
+    image: nginx:alpine
+    container_name: smart-home-frontend
+    ports:
+      - "8000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      - backend
+    restart: unless-stopped
+
 volumes:
   node_red_data:

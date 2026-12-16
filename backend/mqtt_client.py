@@ -1,12 +1,19 @@
 
 import json
+import os
 from datetime import datetime, timezone
 
 import paho.mqtt.client as mqtt
+from dotenv import load_dotenv
 
+# Load environment variables from .env
+load_dotenv()
 
-BROKER = "localhost"
+BROKER = os.getenv("MQTT_BROKER", "localhost")
 PORT = 1883
+
+MQTT_USERNAME = os.getenv("MQTT_USERNAME")
+MQTT_PASSWORD = os.getenv("MQTT_PASSWORD")
 
 message_handler = None
 
@@ -20,6 +27,10 @@ client = mqtt.Client(
     callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
     client_id="smart_home_backend"
 )
+
+# MQTT Authentication
+if MQTT_USERNAME and MQTT_PASSWORD:
+    client.username_pw_set(MQTT_USERNAME, MQTT_PASSWORD)
 
 
 # -----------------------------
@@ -43,10 +54,8 @@ def on_message(client, userdata, message):
 
     try:
         raw_payload = message.payload.decode()
-
         data = json.loads(raw_payload)
 
-        # Validate JSON structure
         if not isinstance(data, dict):
             raise ValueError("Message must be a JSON object")
 
@@ -58,20 +67,15 @@ def on_message(client, userdata, message):
             print("Invalid MQTT JSON message:", raw_payload)
             return
 
-        # Extract device state
         payload = values.get("state", values.get("value"))
 
         if payload is None:
             print("Missing state/value in MQTT message")
             return
 
-        print(
-            f"Message received: {message.topic} "
-            f"-> {device_id}: {payload}"
-        )
+        print(f"Message received: {message.topic} -> {device_id}: {payload}")
 
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as error:
-
         print("Invalid MQTT message:", error)
         return
 
@@ -88,6 +92,10 @@ client.on_message = on_message
 # -----------------------------
 
 def connect_mqtt():
+
+    if not MQTT_USERNAME or not MQTT_PASSWORD:
+        print("MQTT Error: Missing username or password in .env")
+        return
 
     try:
         client.connect(BROKER, PORT, 60)
@@ -122,13 +130,11 @@ def publish_message(topic, message):
     result = client.publish(topic, json_message)
 
     if result.rc == mqtt.MQTT_ERR_SUCCESS:
-
         print(f"Published JSON: {topic} -> {json_message}")
         return True
 
-    else:
-        print("MQTT Publish failed:", result.rc)
-        return False
+    print("MQTT Publish failed:", result.rc)
+    return False
 
 
 # -----------------------------
@@ -136,6 +142,5 @@ def publish_message(topic, message):
 # -----------------------------
 
 def disconnect_mqtt():
-
     client.loop_stop()
     client.disconnect()

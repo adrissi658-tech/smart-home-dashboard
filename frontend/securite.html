@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Novara | Sécurité</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+
+<body>
+  <div class="app">
+
+    <aside class="sidebar">
+      <div class="logo"><span>⌂</span> Novara</div>
+      <div class="sidebar-label">MENU PRINCIPAL</div>
+      <nav>
+        <a class="nav" href="index.html">⌂ Dashboard</a>
+        <a class="nav" href="appareils.html">▦ Appareils</a>
+        <a class="nav active" href="securite.html">♧ Sécurité</a>
+        <a class="nav" href="journal.html">◷ Journal</a>
+      </nav>
+      <div class="sidebar-bottom">
+        SMART HOME SYSTEM<br>
+        Connected living experience
+      </div>
+    </aside>
+
+    <main class="main">
+
+      <header class="topbar">
+        <div>
+          <h1 class="page-title">Sécurité</h1>
+          <p class="page-subtitle">Surveillez la sécurité de votre maison en temps réel.</p>
+        </div>
+        <div class="profile">
+          <div class="profile-icon">⌂</div>
+          Smart Home
+        </div>
+      </header>
+
+      <div class="welcome">
+        <div class="welcome-content">
+          <span class="welcome-tag">HOME SECURITY</span>
+          <h1>Votre maison sous surveillance.</h1>
+          <p>Suivez les mouvements, surveillez les accès et gérez le mode de présence de votre maison.</p>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Mode actuel</span>
+            <span class="stat-icon">⌂</span>
+          </div>
+          <div class="stat-value" id="securityState">HOME</div>
+          <div class="stat-note">Mode de présence</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Porte principale</span>
+            <span class="stat-icon">▣</span>
+          </div>
+          <div class="stat-value" id="secDoor">CLOSED</div>
+          <div class="stat-note">Main Door</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Détection de mouvement</span>
+            <span class="stat-icon">◉</span>
+          </div>
+          <div class="stat-value" id="secMotion">NO MOTION</div>
+          <div class="stat-note">Motion Sensor</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">État de sécurité</span>
+            <span class="stat-icon">✓</span>
+          </div>
+          <div class="stat-value" id="securityStatus">NORMAL</div>
+          <div class="stat-note">Surveillance du domicile</div>
+        </div>
+      </div>
+
+      <section class="content-grid">
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Mode de présence</h2>
+              <p class="card-description">Choisissez le mode de votre maison</p>
+            </div>
+          </div>
+
+          <div class="mode-switch">
+            <button type="button" data-mode="HOME" class="active">⌂ HOME</button>
+            <button type="button" data-mode="AWAY">↗ AWAY</button>
+          </div>
+
+          <div style="margin-top:22px">
+            <div class="status-row">
+              <span>Mode HOME</span>
+              <span class="status-pill">Présence</span>
+            </div>
+            <div class="status-row">
+              <span>Mode AWAY</span>
+              <span class="status-pill warning">Absence</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Surveillance des accès</h2>
+              <p class="card-description">État des capteurs de sécurité</p>
+            </div>
+          </div>
+
+          <div class="status-row">
+            <span>🚪 Main Door</span>
+            <span class="status-pill" id="doorStatus">CLOSED</span>
+          </div>
+          <div class="status-row">
+            <span>◉ Motion Sensor</span>
+            <span class="status-pill" id="motionStatus">NO MOTION</span>
+          </div>
+          <div class="status-row">
+            <span>Backend</span>
+            <span class="status-pill" id="connSub">Vérification</span>
+          </div>
+        </div>
+
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Security monitoring</h2>
+            <p class="card-description">Vue de votre espace connecté</p>
+          </div>
+        </div>
+
+        <img src="images/living-room.png" alt="Smart home living room"
+          style="width:100%;height:260px;object-fit:cover;border-radius:14px">
+      </section>
+
+      <section class="card" style="margin-top:22px">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Alertes de sécurité</h2>
+            <p class="card-description">Notifications liées à la sécurité</p>
+          </div>
+        </div>
+        <div class="status-row">
+          <span>Surveillance de la porte en mode AWAY</span>
+          <span class="status-pill warning">Activée</span>
+        </div>
+        <div class="status-row">
+          <span>Détection de mouvement</span>
+          <span class="status-pill">Active</span>
+        </div>
+        <div id="errorBanner" class="error-banner"></div>
+      </section>
+
+      <div class="footer">Novara Smart Home · Intelligent Living</div>
+
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</body>
+
+</html>
