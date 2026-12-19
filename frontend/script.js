@@ -48,15 +48,6 @@ const DEVICES = {
         keys: ["temperature", "temp", "temperature_sensor", "temperature sensor"]
     },
 
-    motion: {
-        apiName: "motion",
-        label: "Détecteur mouvement",
-        room: "Entrée",
-        icon: "motion",
-        on: "DETECTED",
-        off: "CLEAR",
-        keys: ["motion", "motion_sensor", "motion sensor"]
-    },
 
     door: {
         apiName: "door",
@@ -295,18 +286,7 @@ async function setMode(mode) {
 
 /* ---------- 7. AFFICHAGE ---------- */
 
-// Correction importante :
-// Le Backend retourne "MOTION DETECTED"
-// alors que la commande envoyée est "DETECTED".
-
 const isOn = (id) => {
-    if (id === "motion") {
-        return (
-            state.values.motion === "MOTION DETECTED" ||
-            state.values.motion === "DETECTED"
-        );
-    }
-
     return state.values[id] === DEVICES[id].on;
 };
 
@@ -334,11 +314,6 @@ function statusOf(id) {
                 ? ["Climatisation active", "blue"]
                 : ["Arrêtée", "gray"];
 
-        case "motion":
-            return isOn(id)
-                ? ["Détecté", "red"]
-                : ["Aucun", "green"];
-
         case "door":
             return isOn(id)
                 ? ["Ouverte", "orange"]
@@ -355,7 +330,7 @@ function render() {
     renderEvents();
 
     // Calcul du nombre d'appareils actifs
-    const active = ["lamp", "heating", "cooling", "motion", "door"].filter(isOn);
+    const active = ["lamp", "heating", "cooling", "door"].filter(isOn);
 
     $("activeCount").textContent =
         `${active} actif${active > 1 ? "s" : ""}`;
@@ -384,7 +359,7 @@ function renderTable() {
 
         // Les actionneurs et les capteurs simulés sont contrôlables.
         // Seule la température reste en lecture seule.
-        const hasControl = ["lamp", "heating", "cooling", "motion", "door"].includes(id);
+        const hasControl = ["lamp", "heating", "cooling", "door"].includes(id);
 
         const control = hasControl
             ? `<button type="button" class="switch" data-device="${id}" aria-label="${cfg.label}"></button>`
@@ -448,9 +423,6 @@ function renderSummary() {
         ? "Chauffage actif"
         : "Chauffage arrêté";
 
-    $("badgeMotion").textContent = isOn("motion")
-        ? "Mouvement"
-        : "Calme";
 
     $("gaugeTemp").textContent = hasT
         ? `${Math.round(t)}°`
@@ -493,9 +465,6 @@ function renderSummary() {
         ? "Ouverte"
         : "Fermée";
 
-    $("secMotion").textContent = isOn("motion")
-        ? "Détecté"
-        : "Aucun";
 
     const alert = state.securityAlertActive === true;
 

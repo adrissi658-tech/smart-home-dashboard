@@ -1,4 +1,4 @@
-
+﻿
 import json
 import sqlite3
 import time
@@ -50,10 +50,6 @@ devices = {
     "temperature": {
         "name": "Temperature Sensor",
         "value": 22.0
-    },
-    "motion": {
-        "name": "Motion Sensor",
-        "state": "NO MOTION"
     },
     "door": {
         "name": "Main Door",
@@ -177,29 +173,18 @@ def apply_automations():
     global security_alert_active
     global climate_mode
 
-    # HOME: Motion detected -> Turn ON the lamp
-    if (
-        home_mode == "HOME"
-        and devices["motion"]["state"] == "MOTION DETECTED"
-    ):
-        if devices["lamp"]["state"] != "ON":
-            publish_message("home/lamp/command", "ON")
-            devices["lamp"]["state"] = "ON"
-            persist_device_state("lamp")
-            save_command("lamp", "ON")
-            add_event("Automation: Motion detected, lamp turned ON")
+    # HOME: Turn ON the lamp
+    desired_lamp_state = "ON" if home_mode == "HOME" else "OFF"
 
-    # HOME: No motion -> Turn OFF the lamp
-    elif (
-        home_mode == "HOME"
-        and devices["motion"]["state"] == "NO MOTION"
-    ):
-        if devices["lamp"]["state"] != "OFF":
-            publish_message("home/lamp/command", "OFF")
-            devices["lamp"]["state"] = "OFF"
-            persist_device_state("lamp")
-            save_command("lamp", "OFF")
-            add_event("Automation: No motion, lamp turned OFF")
+    if devices["lamp"]["state"] != desired_lamp_state:
+        publish_message("home/lamp/command", desired_lamp_state)
+        devices["lamp"]["state"] = desired_lamp_state
+        persist_device_state("lamp")
+        save_command("lamp", desired_lamp_state)
+        add_event(
+            f"Automation: Lamp turned {desired_lamp_state} "
+            f"because mode is {home_mode}"
+        )
 
     # AWAY: Door opened -> Security alert
     if home_mode == "AWAY" and devices["door"]["state"] == "OPEN":
@@ -208,6 +193,7 @@ def apply_automations():
             security_alert_active = True
     else:
         security_alert_active = False
+
 climate_mode = "AUTO"
 last_temperature_update = time.time()
 temperature_fraction = 0.0
@@ -344,33 +330,6 @@ def control_device(device):
         save_command("cooling", command)
         add_event(f"Cooling changed to {command}")
 
-    # MOTION SENSOR
-    elif device == "motion":
-
-        if command not in ["DETECTED", "CLEAR"]:
-            return jsonify({"error": "Invalid command"}), 400
-
-        if command == "DETECTED":
-            devices["motion"]["state"] = "MOTION DETECTED"
-        else:
-            devices["motion"]["state"] = "NO MOTION"
-
-        persist_device_state("motion")
-
-        save_command("motion", command)
-
-        if command == "CLEAR" or home_mode == "HOME":
-
-            publish_message(
-                "home/motion/state",
-                devices["motion"]["state"]
-            )
-
-        add_event("Motion sensor: " + devices["motion"]["state"])
-
-        # Apply motion automation
-        apply_automations()
-
     # DOOR
     elif device == "door":
 
@@ -436,21 +395,6 @@ def change_mode():
     save_command("home_mode", mode)
 
     add_event("Home mode changed to " + mode)
-
-    # AWAY: Turn OFF the lamp
-    if mode == "AWAY":
-
-        publish_message("home/lamp/command", "OFF")
-
-        devices["lamp"]["state"] = "OFF"
-
-        persist_device_state("lamp")
-
-        save_command("lamp", "OFF")
-
-        add_event(
-            "Automation: Lamp turned OFF because mode is AWAY"
-        )
 
     apply_automations()
 

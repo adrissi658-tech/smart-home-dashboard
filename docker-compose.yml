@@ -1,39 +1,77 @@
 ﻿services:
+  mosquitto-init:
+    image: eclipse-mosquitto:2
+    container_name: smart-home-mosquitto-init
+    user: "0:0"
+    volumes:
+      - mosquitto_auth:/mosquitto/auth
+      - ./mosquitto/init/create-password.sh:/init/create-password.sh:ro
+    entrypoint: [ "/bin/sh", "/init/create-password.sh" ]
+    restart: "no"
+
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: smart-home-mosquitto
     ports:
-      - "1883:1883"
+      - "127.0.0.1:1883:1883"
     volumes:
-      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/config:/mosquitto/config:ro
       - ./mosquitto/data:/mosquitto/data
       - ./mosquitto/log:/mosquitto/log
+      - mosquitto_auth:/mosquitto/auth:ro
+    depends_on:
+      mosquitto-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  node-red-init:
+    image: alpine:3.21
+    container_name: smart-home-node-red-init
+    volumes:
+      - node_red_data:/data
+      - ./node-red/flows.json:/source/flows.json:ro
+    command:
+      - sh
+      - -c
+      - |
+        if [ ! -f /data/flows.json ]; then
+          cp /source/flows.json /data/flows.json
+        fi
+        chown 1000:1000 /data/flows.json
+    restart: "no"
 
   node-red:
     image: nodered/node-red:latest
     container_name: smart-home-node-red
+    environment:
+      FLOWS: flows.json
     ports:
       - "1880:1880"
     volumes:
       - node_red_data:/data
     depends_on:
-      - mosquitto
+      mosquitto:
+        condition: service_started
+      node-red-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
 
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
     container_name: smart-home-backend
-    env_file:
-      - .env
     environment:
       MQTT_BROKER: mosquitto
+      MQTT_USERNAME: novara_demo
+      MQTT_PASSWORD: Novara2026
     ports:
       - "5000:5000"
     volumes:
       - ./database:/app/database
     depends_on:
-      - mosquitto
+      mosquitto:
+        condition: service_started
     restart: unless-stopped
 
   frontend:
@@ -49,3 +87,4 @@
 
 volumes:
   node_red_data:
+  mosquitto_auth:

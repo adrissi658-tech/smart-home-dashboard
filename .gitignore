@@ -25,3 +25,11 @@ mosquitto/config/passwordfile
 *_before_restore.*
 # Navigation backups
 *_before_navigation.*
+
+# Local backups and test copies
+*.bak
+*.before-*.json
+*.volume-backup.json
+docker-compose.before-auto-setup.yml
+/novara-test/
+/smart-home-dashboard/
