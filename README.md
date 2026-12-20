@@ -80,8 +80,6 @@ Docker Compose construit les images nécessaires, initialise les services et dé
 | Service | Adresse |
 |---|---|
 | Tableau de bord Novara | http://localhost:8000 |
-| API Backend | http://localhost:5000 |
-| Interface Node-RED | http://localhost:1880 |
 | Broker MQTT | localhost:1883 |
 
 ### Arrêter le projet
